@@ -12,6 +12,7 @@ the admin allowlist.
 | `logout` | `app/login/actions.ts:33` | — | none | Neon Auth session |
 | `setApplicationStatus` | `app/admin/applications/actions.ts:8` | `id`, `status` | `requireAdmin` | forms DB |
 | `setApplicationsStatus` | `app/admin/applications/actions.ts:20` | `id` (repeated), `status` | `requireAdmin` | forms DB |
+| `deleteApplications` | `app/admin/applications/actions.ts:34` | `id` (repeated) | `requireAdmin` | forms DB |
 | `updateQuestion` | `app/admin/applications/questions/actions.ts:23` | `id`, `prompt` | `requireAdmin` | forms DB |
 | `addQuestion` | `app/admin/applications/questions/actions.ts:59` | `roleId`, `prompt` | `requireAdmin` | forms DB |
 | `setDepartmentClosed` | `app/admin/applications/questions/actions.ts:74` | `slug`, `closed` | `requireAdmin` | forms DB |
@@ -102,6 +103,15 @@ affects zero rows.
 `UPDATE … WHERE id = ANY($1::bigint[])`. Revalidates `/admin/applications` as a layout (so every
 detail page) and `/admin`.
 
+### `deleteApplications`
+
+`app/admin/applications/actions.ts:34-44`. The only hard delete. Same id checks as the batch status
+action, then `DELETE FROM registration_personal_info WHERE id IN (SELECT user_id FROM applications
+WHERE id = ANY($1::bigint[]))`. The forms schema cascades personal info → applications → answers,
+so one statement removes all three. Personal info is 1:1 with an application, and deleting it frees
+the email (unique on `lower(email)`), so that person can apply again. Revalidates like
+`setApplicationsStatus`; a deleted applicant's detail page 404s.
+
 ### `updateQuestion`
 
 `app/admin/applications/questions/actions.ts:23-57`. The only action with a transaction:
@@ -166,6 +176,7 @@ characters for `title` and `owner`. `status` is left to the column default (`Ope
 | Action | Revalidates |
 |---|---|
 | `setApplicationStatus` | `/admin/applications`, `/admin/applications/<id>`, `/admin` |
+| `setApplicationsStatus`, `deleteApplications` | `/admin/applications` (layout), `/admin` |
 | `updateQuestion` | `/admin/applications/questions` |
 | `addQuestion` | `/admin/applications/questions` |
 | `setDepartmentClosed` | `/admin/applications/questions` |

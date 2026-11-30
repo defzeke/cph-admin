@@ -102,23 +102,30 @@ function Department({ slug, rows: deptRows }: { slug: string; rows: QuestionRow[
   const closed = deptRows[0].closed;
   return (
       <Panel>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-3 text-base font-semibold text-slate-900">
-            {deptRows[0].department}
-            <Status value={closed ? "Closed" : "Open"} />
-          </h2>
-          <form action={setDepartmentClosed}>
-            <input type="hidden" name="slug" value={slug} />
-            <input type="hidden" name="closed" value={String(!closed)} />
-            <button type="submit" className={outlineButton}>{closed ? "Open applications" : "Close applications"}</button>
-          </form>
-        </div>
-        {info && <p className="-mt-1 mb-5 text-sm leading-6 text-slate-600">{info.description}</p>}
-        <div className="grid gap-6 md:grid-cols-2">
-          {[...roles].map(([roleId, roleRows]) => (
-            <Role key={roleId} roleId={roleId} rows={roleRows} />
-          ))}
-        </div>
+        <details className="group">
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <h2 className="flex items-center gap-3 text-base font-semibold text-slate-900">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden className="size-4 text-slate-500 transition group-open:rotate-90">
+                <path d="M7.2 4.2a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4l-5 5a1 1 0 1 1-1.4-1.4L11.5 10 7.2 5.6a1 1 0 0 1 0-1.4Z" />
+              </svg>
+              {deptRows[0].department}
+              <Status value={closed ? "Closed" : "Open"} />
+              <span className="text-xs font-normal text-slate-500">{roles.size} {roles.size === 1 ? "role" : "roles"}</span>
+            </h2>
+            {/* a button inside summary submits without toggling the panel */}
+            <form action={setDepartmentClosed}>
+              <input type="hidden" name="slug" value={slug} />
+              <input type="hidden" name="closed" value={String(!closed)} />
+              <button type="submit" className={outlineButton}>{closed ? "Open applications" : "Close applications"}</button>
+            </form>
+          </summary>
+          {info && <p className="mt-4 mb-5 text-sm leading-6 text-slate-600">{info.description}</p>}
+          <div className={`grid gap-6 md:grid-cols-2 ${info ? "" : "mt-4"}`}>
+            {[...roles].map(([roleId, roleRows]) => (
+              <Role key={roleId} roleId={roleId} rows={roleRows} />
+            ))}
+          </div>
+        </details>
       </Panel>
   );
 }

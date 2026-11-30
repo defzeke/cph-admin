@@ -199,12 +199,12 @@ erDiagram
 
 | Table | Columns read/written here |
 |---|---|
-| `applications` | `id`, `user_id`, `role_id`, `status`, `created_at`, `team`, `interview_at`; writes `status` only |
-| `registration_personal_info` | `id`, `first_name`, `last_name`, `email`, `pup_webmail`, `phone`, `discord_username`, `facebook_link`, `facebook_shared_post`, `linkedin_link`, `course_year_section`, `certificate_link`, `college_campus` |
+| `applications` | `id`, `user_id`, `role_id`, `status`, `created_at`, `team`, `interview_at`; writes `status`; deleted by cascade |
+| `registration_personal_info` | `id`, `first_name`, `last_name`, `email`, `pup_webmail`, `phone`, `discord_username`, `facebook_link`, `facebook_shared_post`, `linkedin_link`, `course_year_section`, `certificate_link`, `college_campus`; `deleteApplications` deletes rows |
 | `departments` | `id`, `slug`, `name`, `closed`; writes `closed` |
 | `department_roles` | `id`, `department_id`, `name`, `position`, `category`, `teams`, `interview`; writes nothing |
 | `department_questions` | `id`, `role_id`, `position`, `prompt`, `active`; writes all but `id` on insert |
-| `department_answers` | `application_id`, `question_id`, `answer`; read only |
+| `department_answers` | `application_id`, `question_id`, `answer`; read only, deleted by cascade |
 
 `applications.status` is **free text** in the forms DB (no `CHECK`), lowercase, with `"pending"` as
 the value the forms app inserts. This app narrows it to five values via `APPLICATION_STATUSES`

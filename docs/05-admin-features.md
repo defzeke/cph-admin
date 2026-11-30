@@ -147,13 +147,21 @@ Both tabs stay highlighted sensibly on detail pages: the tabs component treats a
 `app/admin/applications/page.tsx` renders four counters (all, pending, interview, accepted), a
 per-department count table, and the table itself.
 
-`ApplicantsTable` (`applicants-table.tsx`) holds the status, interview, and department filters, the
-Discord & interview toggle, and a `Set` of selected ids. Behaviour worth preserving:
+`ApplicantsTable` (`applicants-table.tsx`) holds the search box, the status, interview, and department
+filters, the duplicates and Discord & interview toggles, and a `Set` of selected ids. Behaviour worth preserving:
 
-- **Status filter** is one select: `All` plus `APPLICATION_STATUSES`, each with a count computed
+- **Status filter** is one select: `All statuses` plus `APPLICATION_STATUSES`, each with a count computed
   from the department-filtered list, ignoring the status filter.
 - **Department filter** is a select built from `DEPARTMENTS`, matched on department name. Each
   option shows that department's total.
+- **Search** matches name, email, Discord, or phone (case-insensitive substring). It stacks on the
+  other filters; the status counts ignore it.
+- **Possible duplicates** (`duplicates.ts`): emails are unique, so this compares everyone else.
+  Two applicants match on the same name (accents, case, and word order ignored), the same phone
+  (last 10 digits), the same Discord, or a name within 2 typos when both are 8+ letters. Flagged
+  rows say "Possible duplicate of #N (reason)" under the name. The toggle shows only flagged rows,
+  sorted so each group sits together. `node --test app/admin/applications/duplicates.test.mjs`
+  checks it. Pairwise, so fine for a few thousand applicants.
 - **Position** shows the applicant's team underneath when the role has teams.
 - **Interview schedule** is a select next to status (`interview.ts`): any (submission order),
   earliest or latest first (unbooked last), or only today / upcoming / past / not booked. Today is
@@ -179,10 +187,15 @@ Discord & interview toggle, and a `Set` of selected ids. Behaviour worth preserv
 - **Status changes inline** through `ApplicationStatusSelect`, which stops click propagation and
   submits on change.
 - **Small screens**: `#` hides below `sm`, Position below `md`, College and Submitted below `lg`.
-  Hidden fields stack under the name instead. Toolbar buttons and the batch control go full width
-  below `sm`.
-- **Batch status**: with rows ticked, a "Mark N selected as [Choose status…]" control shows in the toolbar. Picking a status
-  calls `setApplicationsStatus` for every selected row that is currently shown. Selection stays.
+  Hidden fields stack under the name instead. The three filters stack below `sm`, and toolbar
+  buttons stretch to fill their row.
+- **Toolbar layout**: row one is search plus the three filters; row two is the two view toggles on
+  the left and "X of Y shown", Refresh, and Export on the right. All controls share one `control`
+  class (36px tall).
+- **Selection bar**: with rows ticked, a tinted bar shows "N selected", a "Mark as…" select, Delete,
+  and Clear selection. Mark as calls `setApplicationsStatus` for every selected row that is currently
+  shown; selection stays. Delete, behind a confirm, calls `deleteApplications` for the same rows.
+  Permanent: personal info and answers go too, and the email can apply again.
 
 CSV generation lives in `csv.ts` and is worth knowing in detail:
 
@@ -220,9 +233,11 @@ This screen edits the live membership form. Changes take effect immediately; the
    form changes.
 2. **Accepting applications** — "N of 9 departments open", with `Open all` and `Close all` (the
    latter behind a confirm dialog).
-3. **One panel per department** — the department description from `lib/departments.ts`, an
-   `Open`/`Closed` badge, and a toggle. Closing a department removes it from the form's picker and
-   makes it refuse submissions.
+3. **One panel per department** — a native `<details>`, collapsed by default, so the page is a
+   short list of nine headers. The header shows the name, an `Open`/`Closed` badge, the role count,
+   and a toggle that works without expanding. Expanding shows the description from
+   `lib/departments.ts` and the role cards. Closing a department removes it from the form's picker
+   and makes it refuse submissions.
 4. **One card per role** — every live role (retired roles, `category IS NULL`, are hidden), with its
    category, its teams, and "No interview" when it skips the scheduler. Roles with zero
    questions still show ("Applicants submit with no answers."). Each question shows an inline textarea editor, its answer count, `Remove`, and `Save`.

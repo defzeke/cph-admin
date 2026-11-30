@@ -28,3 +28,17 @@ export async function setApplicationsStatus(formData: FormData) {
   revalidatePath("/admin/applications", "layout");
   revalidatePath("/admin");
 }
+
+// deletes the personal info row; the FK cascade takes the application and its answers with it.
+// that also frees the email, so the person can apply again.
+export async function deleteApplications(formData: FormData) {
+  await requireAdmin();
+  const ids = formData.getAll("id").map(String);
+  if (ids.length === 0 || !ids.every((id) => /^\d+$/.test(id))) throw new Error("Invalid id.");
+  await pool.query(
+    "DELETE FROM registration_personal_info WHERE id IN (SELECT user_id FROM applications WHERE id = ANY($1::bigint[]))",
+    [ids],
+  );
+  revalidatePath("/admin/applications", "layout");
+  revalidatePath("/admin");
+}
