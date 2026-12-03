@@ -21,6 +21,8 @@ ALTER TABLE members DROP CONSTRAINT IF EXISTS members_category_check;
 ALTER TABLE members ADD CONSTRAINT members_category_check
   CHECK (category IN ('Executive', 'Consultant', 'Lead', 'Chapter Lead', 'Ambassador'));
 ALTER TABLE members ALTER COLUMN category SET NOT NULL;
+-- hand order from the Custom sort on /admin/members; NULL falls back to the position rank.
+ALTER TABLE members ADD COLUMN IF NOT EXISTS sort_order int;
 
 CREATE TABLE IF NOT EXISTS deadlines (
   id     bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

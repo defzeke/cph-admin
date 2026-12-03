@@ -85,7 +85,12 @@ and revalidates `/admin/members`.
 **Browsing** is entirely client-side over the full list:
 
 - Category chips: `All` plus the five categories, each with a count.
-- Sort selector with three modes.
+- Sort selector with four modes. **Custom** is the default: `sort_order` first, unset rows after
+  in Position order.
+- In Custom, each row gets ↑/↓ buttons. A move swaps the row with its neighbour in the current
+  (possibly filtered) view, then `reorderMembers` saves the whole list, so every member ends up with
+  a `sort_order`. Buttons are disabled while a save runs. New members have no `sort_order` and land
+  at the bottom until moved.
 
 `rank()` (`app/admin/members/members-table.tsx:10-21`) is the interesting part. For executives it
 infers seniority from the position text, because `position` is free text:
@@ -103,7 +108,9 @@ infers seniority from the position text, because `position` is free text:
 Ties break on name via `localeCompare`. Everything is case-insensitive and trimmed first, so
 "Chief of Staff " and "chief of staff" agree.
 
-There is **no edit and no delete** for members. A typo means a SQL update.
+**Deleting**: tick rows (or the header box for every shown row), then Delete in the bar that
+appears. It confirms first, then `deleteMembers` removes them. There is still **no edit**; a typo
+means delete and re-add, or a SQL update.
 
 ## Deadlines — `/admin/deadlines`
 

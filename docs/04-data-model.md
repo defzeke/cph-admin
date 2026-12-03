@@ -48,7 +48,8 @@ CREATE TABLE IF NOT EXISTS members (
   department text NOT NULL,
   college    text,              -- optional; blank is stored as NULL
   position   text NOT NULL,     -- free text: "Chief of Staff", "VP for Creatives"
-  category   text NOT NULL      -- fixed group, drives filtering and sort order
+  category   text NOT NULL,     -- fixed group, drives filtering and sort order
+  sort_order int               -- hand order from the Custom sort; NULL = not placed yet
 );
 ```
 
@@ -60,6 +61,7 @@ The history in the file is worth knowing, because the `ALTER` statements are loa
 | `ALTER COLUMN college DROP NOT NULL` | College became optional. |
 | `ADD COLUMN IF NOT EXISTS category` | Category was added after the first version. |
 | `DROP/ADD CONSTRAINT members_category_check` | Re-created on every run, so editing the list here is enough. |
+| `ADD COLUMN IF NOT EXISTS sort_order` | Hand ordering was added later. Run the schema again before deploying, or `listMembers()` fails on the missing column. |
 
 The category constraint allows exactly five values, and must stay in sync with
 `lib/statuses.ts:2`:
@@ -73,8 +75,8 @@ member's department string and an application's department name are compared onl
 chart, by name.
 
 `listMembers()` (`lib/admin-data.ts:9-16`) orders by
-`array_position($1::text[], category), name`, passing `MEMBER_CATEGORIES` as the array — so the
-display order is the order in the constant, not alphabetical. The client table re-sorts on top of
+`sort_order NULLS LAST, array_position($1::text[], category), name`, passing `MEMBER_CATEGORIES` as
+the array — so hand-placed rows come first, then the order in the constant, not alphabetical. The client table re-sorts on top of
 that.
 
 ### `deadlines`

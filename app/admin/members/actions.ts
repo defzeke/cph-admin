@@ -26,3 +26,25 @@ export async function addMember(formData: FormData) {
   );
   revalidatePath("/admin/members");
 }
+
+export async function deleteMembers(formData: FormData) {
+  await requireAdmin();
+  const ids = formData.getAll("id").map(String);
+  if (ids.length === 0 || !ids.every((id) => /^\d+$/.test(id))) throw new Error("Invalid id.");
+  await adminDb.query("DELETE FROM members WHERE id = ANY($1::bigint[])", [ids]);
+  revalidatePath("/admin/members");
+  revalidatePath("/admin");
+}
+
+// rewrites sort_order for every id given, in the order given.
+export async function reorderMembers(ids: string[]) {
+  await requireAdmin();
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 1000 || !ids.every((id) => /^\d+$/.test(String(id)))) {
+    throw new Error("Invalid id.");
+  }
+  await adminDb.query(
+    "UPDATE members m SET sort_order = o.ord FROM unnest($1::bigint[]) WITH ORDINALITY AS o(id, ord) WHERE m.id = o.id",
+    [ids],
+  );
+  revalidatePath("/admin/members");
+}

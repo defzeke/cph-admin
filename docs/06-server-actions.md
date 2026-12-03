@@ -19,6 +19,8 @@ the admin allowlist.
 | `setAllDepartmentsClosed` | `app/admin/applications/questions/actions.ts:83` | `closed` | `requireAdmin` | forms DB |
 | `removeQuestion` | `app/admin/applications/questions/actions.ts:90` | `id` | `requireAdmin` | forms DB |
 | `addMember` | `app/admin/members/actions.ts:16` | `name`, `position`, `department`, `college`, `category` | `requireAdmin` | admin DB |
+| `deleteMembers` | `app/admin/members/actions.ts:30` | `id` (repeated) | `requireAdmin` | admin DB |
+| `reorderMembers` | `app/admin/members/actions.ts:40` | `ids: string[]` (called directly, not from a form) | `requireAdmin` | admin DB |
 | `setDeadlineStatus` | `app/admin/deadlines/actions.ts:19` | `id`, `status` | `requireAdmin` | admin DB |
 | `addDeadline` | `app/admin/deadlines/actions.ts:34` | `title`, `owner`, `due` | `requireAdmin` | admin DB |
 
@@ -105,7 +107,7 @@ detail page) and `/admin`.
 
 ### `deleteApplications`
 
-`app/admin/applications/actions.ts:34-44`. The only hard delete. Same id checks as the batch status
+`app/admin/applications/actions.ts:34-44`. A hard delete, like `deleteMembers`. Same id checks as the batch status
 action, then `DELETE FROM registration_personal_info WHERE id IN (SELECT user_id FROM applications
 WHERE id = ANY($1::bigint[]))`. The forms schema cascades personal info → applications → answers,
 so one statement removes all three. Personal info is 1:1 with an application, and deleting it frees
@@ -161,6 +163,20 @@ enforces 1-200 characters. Inserts into the **admin** DB and revalidates `/admin
 The `.slice(0, 200)` on college means an over-long value is silently truncated rather than rejected,
 unlike the other fields — a small inconsistency worth knowing.
 
+### `deleteMembers`
+
+`app/admin/members/actions.ts:30-37`. Takes repeated `id` fields, each must be digits, then one
+`DELETE FROM members WHERE id = ANY($1::bigint[])` on the **admin** DB. Hard delete, no undo; the
+button confirms first. Revalidates `/admin/members` and `/admin` (the dashboard counts members).
+
+### `reorderMembers`
+
+`app/admin/members/actions.ts:40-50`. Called from the members table with the full id list in the
+new order, not from a form. Checks it is a non-empty array of at most 1000 digit strings, then one
+`UPDATE members m SET sort_order = o.ord FROM unnest($1::bigint[]) WITH ORDINALITY AS o(id, ord)
+WHERE m.id = o.id`. Ids not in the list keep their value. Revalidates `/admin/members` only; the
+dashboard does not show order.
+
 ### `setDeadlineStatus`
 
 `app/admin/deadlines/actions.ts:19-26`. Validates the status against `DEADLINE_STATUSES`, updates by
@@ -183,6 +199,8 @@ characters for `title` and `owner`. `status` is left to the column default (`Ope
 | `setAllDepartmentsClosed` | `/admin/applications/questions` |
 | `removeQuestion` | `/admin/applications/questions` |
 | `addMember` | `/admin/members` |
+| `deleteMembers` | `/admin/members`, `/admin` |
+| `reorderMembers` | `/admin/members` |
 | `setDeadlineStatus` | `/admin/deadlines`, `/admin` |
 | `addDeadline` | `/admin/deadlines`, `/admin` |
 
