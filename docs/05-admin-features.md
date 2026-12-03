@@ -87,9 +87,11 @@ and revalidates `/admin/members`.
 - Category chips: `All` plus the five categories, each with a count.
 - Sort selector with four modes. **Custom** is the default: `sort_order` first, unset rows after
   in Position order.
-- In Custom, each row gets ↑/↓ buttons. A move swaps the row with its neighbour in the current
-  (possibly filtered) view, then `reorderMembers` saves the whole list, so every member ends up with
-  a `sort_order`. Buttons are disabled while a save runs. New members have no `sort_order` and land
+- In Custom, rows drag and drop (native HTML drag, no library). Each row also gets a ⠿ handle:
+  focus it and press ↑/↓ to do the same from the keyboard. A drop puts the row where the target row
+  was in the full list, even in a filtered view, then `reorderMembers` saves the whole list, so every
+  member ends up with a `sort_order`. `useOptimistic` shows the new order before the save returns;
+  dragging is off while a save runs. Touch drag depends on the browser; phones may not support it. New members have no `sort_order` and land
   at the bottom until moved.
 
 `rank()` (`app/admin/members/members-table.tsx:10-21`) is the interesting part. For executives it
